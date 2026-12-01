@@ -14,38 +14,30 @@
         }
 
         function part_1() {
-            console.log("Part 1 clicked");
-            let input = grab_input();
-            let split = input.split(/\s+/g)
             let counts = new Map();
-            for (const element of split) {
+            for (const element of grab_input().split(/\s+/g)) {
                 let elemint = parseInt(element, 10);
-                counts.set(elemint, (counts.has(elemint) ? counts.get(elemint) : 0) + 1);
+                if (isNaN(elemint)) {continue;}
+                counts.set(
+                    elemint, 
+                    counts.getOrInsert(elemint, 0) + 1
+                );
             }
-            console.log(counts);
-            let reverse_counts = [];
-            for (let [key,val] of counts) {
-                reverse_counts.push([val, key]);
-            }
-            reverse_counts.sort((a,b) => a[0] - b[0]);
+            
+            let reverse_counts = Array.from(counts, ([key,val]) => [val,key]);
+            reverse_counts.sort();
+
             let output = 1;
-            for (let i = 0; i < 3; i++) {
-                console.log(reverse_counts[i][1]);
-                output *= reverse_counts[i][1];
-            }
-            show_output(false, output);
-            reverse_counts.sort((a,b) => b[0] - a[0]);
-            console.log(reverse_counts);
-            output = 1;
-            for (let i = 0; i < 3; i++) {
-                console.log(reverse_counts[i][1]);
-                output *= reverse_counts[i][1];
+            for (let i = -3; i < 0; i++) {
+                output *= reverse_counts.at(i)[1];
             }
             show_output(true, output);
-        }
 
-        function part_2() {
-            console.log("Part 2 clicked");
+            output = 1;
+            for (let i = 0; i < 3; i++) {
+                output *= reverse_counts.at(i)[1];
+            }
+            show_output(false, output);
         }
     </script>
 
@@ -54,6 +46,6 @@
     <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
     <div class="container"><p id="p1out"></p></div>
     <br>
-    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <!--<button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>-->
     <div><p id="p2out"></p></div>
 </body>
