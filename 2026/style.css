@@ -1,0 +1,31 @@
+body, button {
+	background-color: #222222;
+    color: white;
+}
+
+textarea {
+    background-color: #444444;
+    color: #fafafa;
+}
+
+button {
+    padding: 1em 1.5em;
+    border-style: outset;
+    border-width: 0.2em;
+}
+
+button:disabled, button:disabled:hover {
+    color: #555555;
+    border-style: solid;
+    border-color: #666666;
+}
+
+div {
+    background-color: #224422;
+    border: 0.2em solid #336633;
+    min-height: 4em;
+    width: 30em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
