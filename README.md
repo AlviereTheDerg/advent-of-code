@@ -4,3 +4,4 @@
 * 2023 - Python
 * 2024 - Rust
 * 2025 - Rust
+* 2026 - JavaScript
