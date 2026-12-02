@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<head>
+    <link rel="stylesheet" href="../style.css"></style>
+</head>
+<body>
+    <script>
+        function grab_input() {
+            return document.getElementById("input").value;
+        }
+
+        function show_output(part1, value) {
+            let outputbox = document.getElementById(part1 ? "p1out" : "p2out");
+            outputbox.innerHTML = value;
+        }
+
+        function part_1() {
+            let input = grab_input();
+            console.log(input);
+            let position = 0;
+            let travel_dist = 0;
+            let waypoints = "roygbv";
+            for (const letter of input) {
+                let next_position = waypoints.indexOf(letter);
+                let gap = 0;
+                if (next_position == position) {
+                    gap = waypoints.length;
+                } else if (position < next_position) {
+                    gap = next_position - position;
+                } else {
+                    gap = next_position + waypoints.length - position;
+                }
+                travel_dist += gap;
+                position = next_position;
+                console.log("travels distance " + gap + " to waypoint " + waypoints.charAt(position));
+            }
+            show_output(true, travel_dist);
+        }
+
+        function part_2() {
+
+        }
+    </script>
+
+    <textarea name="input" id="input" autofocus cols="60" rows="10"></textarea>
+    <br><br>
+    <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
+    <div class="container"><p id="p1out"></p></div>
+    <br>
+    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <div><p id="p2out"></p></div>
+</body>
