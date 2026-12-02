@@ -19,25 +19,18 @@
             let waypoints = "roygbv";
             for (const letter of program) {
                 let next_position = waypoints.indexOf(letter);
-                let gap = 0;
                 if (next_position == position) {
-                    gap = waypoints.length;
-                } else if (position < next_position) {
-                    gap = next_position - position;
+                    travel_dist += waypoints.length;
                 } else {
-                    gap = next_position + waypoints.length - position;
+                    travel_dist += (next_position + waypoints.length - position) % waypoints.length;
                 }
-                travel_dist += gap;
                 position = next_position;
-                //console.log("travels distance " + gap + " to waypoint " + waypoints.charAt(position));
             }
             return travel_dist;
         }
 
         function part_1() {
-            let input = grab_input();
-            console.log(input);
-            show_output(true, get_travel_dist(input));
+            show_output(true, get_travel_dist(grab_input()));
         }
 
         function part_2() {
@@ -56,7 +49,6 @@
             for (const letter of special_order) {
                 processed_input += letter.repeat(counts.getOrInsert(letter, 0));
             }
-
             
             show_output(false, get_travel_dist(processed_input));
         }
