@@ -13,13 +13,11 @@
             outputbox.innerHTML = value;
         }
 
-        function part_1() {
-            let input = grab_input();
-            console.log(input);
+        function get_travel_dist(program) {
             let position = 0;
             let travel_dist = 0;
             let waypoints = "roygbv";
-            for (const letter of input) {
+            for (const letter of program) {
                 let next_position = waypoints.indexOf(letter);
                 let gap = 0;
                 if (next_position == position) {
@@ -31,13 +29,36 @@
                 }
                 travel_dist += gap;
                 position = next_position;
-                console.log("travels distance " + gap + " to waypoint " + waypoints.charAt(position));
+                //console.log("travels distance " + gap + " to waypoint " + waypoints.charAt(position));
             }
-            show_output(true, travel_dist);
+            return travel_dist;
+        }
+
+        function part_1() {
+            let input = grab_input();
+            console.log(input);
+            show_output(true, get_travel_dist(input));
         }
 
         function part_2() {
+            let input = grab_input();
+            
+            let counts = new Map();
+            for (const letter of input) {
+                counts.set(
+                    letter, 
+                    counts.getOrInsert(letter, 0) + 1
+                );
+            }
 
+            let special_order = "rvbgyo"; //"roygbv"
+            let processed_input = "";
+            for (const letter of special_order) {
+                processed_input += letter.repeat(counts.getOrInsert(letter, 0));
+            }
+
+            
+            show_output(false, get_travel_dist(processed_input));
         }
     </script>
 
@@ -46,6 +67,6 @@
     <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
     <div class="container"><p id="p1out"></p></div>
     <br>
-    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <button type="button" name="p2" onclick="part_2()">Part 2</button>
     <div><p id="p2out"></p></div>
 </body>
