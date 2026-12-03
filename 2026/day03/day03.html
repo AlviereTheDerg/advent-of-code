@@ -13,7 +13,7 @@
             outputbox.innerHTML = value;
         }
 
-        function part_1() {
+        function process_input() {
             let input = grab_input();
             let list_input = Array.from(input.split(/\s/g), (x, k) => x);
             let coords_list = new Array();
@@ -22,7 +22,7 @@
             let max_width = 0;
             for (const [row_index, row_content] of list_input.entries()) {
                 if (!row_content) {continue;};
-                max_height = row_index;
+                max_height = row_index + 1;
                 max_width = Math.max(max_width, row_content.length);
                 for (let i = 0; i < row_content.length; i++) {
                     if (row_content.charAt(i) == '.') {continue;}
@@ -32,6 +32,11 @@
                 }
             }
 
+            return [coords_list, coords_set, max_height, max_width];
+        }
+
+        function part_1() {
+            let [coords_list, coords_set, max_height, max_width] = process_input();
             let count = 0;
             for (const [index, [here_y, here_x]] of coords_list.entries()) {
                 for (let i = here_x + 1; i < max_width; i++) {
@@ -46,7 +51,19 @@
         }
 
         function part_2() {
-            
+            let [coords_list, coords_set, max_height, max_width] = process_input();
+            let count = 0;
+            for (const [index, [here_y, here_x]] of coords_list.entries()) {
+                for (let x_offset = 1; here_x + x_offset < max_width; x_offset++) {
+                    for (let y_offset = 0; here_y + y_offset < max_height; y_offset++) {
+                        if (!coords_set.has(JSON.stringify([here_y + y_offset, here_x + x_offset]))) {continue;} // to the 'right' of the coord
+                        if (!coords_set.has(JSON.stringify([here_y + x_offset, here_x - y_offset]))) {continue;} // to the 'down' of the coord
+                        if (!coords_set.has(JSON.stringify([here_y + y_offset + x_offset, here_x + x_offset - y_offset]))) {continue;} // to the 'diag' of the coord
+                        count += 1;
+                    }
+                }
+            }
+            show_output(false, count);
         }
     </script>
 
@@ -55,6 +72,6 @@
     <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
     <div class="container"><p id="p1out"></p></div>
     <br>
-    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <button type="button" name="p2" onclick="part_2()">Part 2</button>
     <div><p id="p2out"></p></div>
 </body>
