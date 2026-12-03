@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<head>
+    <link rel="stylesheet" href="../style.css"></style>
+</head>
+<body>
+    <script>
+        function grab_input() {
+            return document.getElementById("input").value;
+        }
+
+        function show_output(part1, value) {
+            let outputbox = document.getElementById(part1 ? "p1out" : "p2out");
+            outputbox.innerHTML = value;
+        }
+
+        function part_1() {
+            let input = grab_input();
+            let list_input = Array.from(input.split(/\s/g), (x, k) => x);
+            let coords_list = new Array();
+            let coords_set = new Set();
+            let max_height = 0;
+            let max_width = 0;
+            for (const [row_index, row_content] of list_input.entries()) {
+                if (!row_content) {continue;};
+                max_height = row_index;
+                max_width = Math.max(max_width, row_content.length);
+                for (let i = 0; i < row_content.length; i++) {
+                    if (row_content.charAt(i) == '.') {continue;}
+                    let new_entry = [row_index, i];
+                    coords_list.push(new_entry);
+                    coords_set.add(JSON.stringify(new_entry));
+                }
+            }
+
+            let count = 0;
+            for (const [index, [here_y, here_x]] of coords_list.entries()) {
+                for (let i = here_x + 1; i < max_width; i++) {
+                    if (!coords_set.has(JSON.stringify([here_y, i]))) {continue;}
+                    let offset = i - here_x;
+                    if (!coords_set.has(JSON.stringify([here_y + offset, here_x]))) {continue;}
+                    if (!coords_set.has(JSON.stringify([here_y + offset, here_x + offset]))) {continue;}
+                    count += 1;
+                }
+            }
+            show_output(true, count);
+        }
+
+        function part_2() {
+            
+        }
+    </script>
+
+    <textarea name="input" id="input" autofocus cols="60" rows="10"></textarea>
+    <br><br>
+    <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
+    <div class="container"><p id="p1out"></p></div>
+    <br>
+    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <div><p id="p2out"></p></div>
+</body>
