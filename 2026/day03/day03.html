@@ -56,6 +56,11 @@
             for (const [index, [here_y, here_x]] of coords_list.entries()) {
                 for (let x_offset = 1; here_x + x_offset < max_width; x_offset++) {
                     for (let y_offset = 0; here_y + y_offset < max_height; y_offset++) {
+                        //speedup pre-checks
+                        // right oob moot since loop checks
+                        if (here_y + x_offset > max_height || here_x - y_offset < 0) {continue;} // down oob
+                        if (here_y + y_offset + x_offset > max_height || here_x + x_offset - y_offset < 0 || here_x + x_offset - y_offset > max_width) {continue;} // diag oob
+
                         if (!coords_set.has(JSON.stringify([here_y + y_offset, here_x + x_offset]))) {continue;} // to the 'right' of the coord
                         if (!coords_set.has(JSON.stringify([here_y + x_offset, here_x - y_offset]))) {continue;} // to the 'down' of the coord
                         if (!coords_set.has(JSON.stringify([here_y + y_offset + x_offset, here_x + x_offset - y_offset]))) {continue;} // to the 'diag' of the coord
