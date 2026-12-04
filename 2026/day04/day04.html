@@ -23,7 +23,15 @@
         function min_barcode_match(barcode_to_match) {
             for (let len = 1; len < barcode_to_match.length; len++) {
                 let definites = new Array(len).fill("?");
-                for (let index = 0; index < barcode_to_match.length; index++) {
+                for (let index = 0; index <= barcode_to_match.length; index++) {
+                    if (index == barcode_to_match.length) {        
+                        if (barcode_verify(barcode_to_match, definites.join(""))) {
+                            return len;
+                        } else {
+                            break;
+                        }
+                    }
+                    
                     let slot_index = index % len; // which spot in the prospective substring we are checking
 
                     // if the current slot is unspecified and we have a specified barcode spot, update it
@@ -40,9 +48,6 @@
                     if (definites[slot_index] != barcode_to_match.charAt(index)) {
                         break;
                     }
-                }
-                if (barcode_verify(barcode_to_match, definites.join(""))) {
-                    return len;
                 }
             }
             return barcode_to_match.length;
