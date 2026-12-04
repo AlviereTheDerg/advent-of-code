@@ -20,44 +20,48 @@
             return processed_barcode.test(barcode_input);
         }
 
+        function min_barcode_match(barcode_to_match) {
+            for (let len = 1; len < barcode_to_match.length; len++) {
+                let definites = new Array(len).fill("?");
+                for (let index = 0; index < barcode_to_match.length; index++) {
+                    let slot_index = index % len; // which spot in the prospective substring we are checking
+
+                    // if the current slot is unspecified and we have a specified barcode spot, update it
+                    if (definites[slot_index] == "?" && barcode_to_match.charAt(index) != "?") {
+                        definites[slot_index] = barcode_to_match.charAt(index);
+                    }
+
+                    // if the current slot or the barcode spot are undefined then it passes automatically
+                    if (definites[slot_index] == "?" || barcode_to_match.charAt(index) == "?") {
+                        continue;
+                    }
+
+                    // current slot is definite and the current barcode spot are definite, mismatch = try again
+                    if (definites[slot_index] != barcode_to_match.charAt(index)) {
+                        break;
+                    }
+                }
+                if (barcode_verify(barcode_to_match, definites.join(""))) {
+                    return len;
+                }
+            }
+            return barcode_to_match.length;
+        }
+
         function part_1() {
             let input = grab_input();
             let count = 0;
             for (const line of input.split(/\s/g)) {
-                let nothing_found = true;
-                for (let len = 1; len < line.length; len++) {
-                    let definites = new Array(len).fill("?");
-                    for (let index = 0; index < line.length; index++) {
-                        let slot_index = index % len; // which spot in the prospective substring we are checking
-
-                        // if the current slot is unspecified and we have a specified barcode spot, update it
-                        if (definites[slot_index] == "?" && line.charAt(index) != "?") {
-                            definites[slot_index] = line.charAt(index);
-                        }
-
-                        // if the current slot or the barcode spot are undefined then it passes automatically
-                        if (definites[slot_index] == "?" || line.charAt(index) == "?") {
-                            continue;
-                        }
-
-                        // current slot is definite and the current barcode spot are definite, mismatch = try again
-                        if (definites[slot_index] != line.charAt(index)) {
-                            break;
-                        }
-                    }
-                    if (barcode_verify(line, definites.join(""))) {
-                        count += len;
-                        nothing_found = false;
-                        break;
-                    }
-                }
-                if (nothing_found) {count += line.length;}
+                count += min_barcode_match(line);
             }
             show_output(true, count);
         }
 
         function part_2() {
-            
+            let input = grab_input();
+            let biiiig_line = input.split(/\s/g).join("");
+            let count = min_barcode_match(biiiig_line);
+            show_output(false, count);
         }
     </script>
 
@@ -66,6 +70,6 @@
     <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
     <div class="container"><p id="p1out"></p></div>
     <br>
-    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <button type="button" name="p2" onclick="part_2()">Part 2</button>
     <div><p id="p2out"></p></div>
 </body>
