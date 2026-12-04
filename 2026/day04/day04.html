@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<head>
+    <link rel="stylesheet" href="../style.css"></style>
+</head>
+<body>
+    <script>
+        function grab_input() {
+            return document.getElementById("input").value;
+        }
+
+        function show_output(part1, value) {
+            let outputbox = document.getElementById(part1 ? "p1out" : "p2out");
+            outputbox.innerHTML = value;
+        }
+
+        function barcode_verify(barcode_to_match, input) {
+            let repetitions = Math.ceil(barcode_to_match.length / input.length);
+            let barcode_input = input.repeat(repetitions).substring(0, barcode_to_match.length);
+            processed_barcode = new RegExp(`^${barcode_to_match.replaceAll("?", ".")}$`);
+            return processed_barcode.test(barcode_input);
+        }
+
+        function part_1() {
+            let input = grab_input();
+            let count = 0;
+            for (const line of input.split(/\s/g)) {
+                let nothing_found = true;
+                for (let len = 1; len < line.length; len++) {
+                    let definites = new Array(len).fill("?");
+                    for (let index = 0; index < line.length; index++) {
+                        let slot_index = index % len; // which spot in the prospective substring we are checking
+
+                        // if the current slot is unspecified and we have a specified barcode spot, update it
+                        if (definites[slot_index] == "?" && line.charAt(index) != "?") {
+                            definites[slot_index] = line.charAt(index);
+                        }
+
+                        // if the current slot or the barcode spot are undefined then it passes automatically
+                        if (definites[slot_index] == "?" || line.charAt(index) == "?") {
+                            continue;
+                        }
+
+                        // current slot is definite and the current barcode spot are definite, mismatch = try again
+                        if (definites[slot_index] != line.charAt(index)) {
+                            break;
+                        }
+                    }
+                    if (barcode_verify(line, definites.join(""))) {
+                        count += len;
+                        nothing_found = false;
+                        break;
+                    }
+                }
+                if (nothing_found) {count += line.length;}
+            }
+            show_output(true, count);
+        }
+
+        function part_2() {
+            
+        }
+    </script>
+
+    <textarea name="input" id="input" autofocus cols="60" rows="10"></textarea>
+    <br><br>
+    <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
+    <div class="container"><p id="p1out"></p></div>
+    <br>
+    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <div><p id="p2out"></p></div>
+</body>
