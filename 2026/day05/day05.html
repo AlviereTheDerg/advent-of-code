@@ -99,7 +99,6 @@
                 displayed_values = new_displayed_values;
             }
 
-            //console.log(buttons);
             console.log(all_displayed_values);
             let count = Array.from(all_displayed_values).reduce((acc, a) => acc+a, 0);
             show_output(true, count);
@@ -107,7 +106,97 @@
 
         function part_2() {
             let input = grab_input();
-            show_output(false, "count");
+            let buttons = new Map();
+            for (const button_string of input.split(/\s+/g)) {
+                if (!button_string) {continue;}
+                
+                // append digit (can increase: check added)
+                let append_digit_regex = /^\[(\d+)\]$/[Symbol.match](button_string)
+                if (append_digit_regex) {
+                    let [_, this_digit] = append_digit_regex;
+                    let button_effect = (previous_digit) => {
+                        let next_digit = previous_digit * 10 + parseInt(this_digit, 10);
+                        if (next_digit > 9999) {return previous_digit} else {return next_digit}
+                    };
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+
+                // mult (can increase: check added)
+                let mult_digit_regex = /^\[\*(\d+)\]$/[Symbol.match](button_string)
+                if (mult_digit_regex) {
+                    let [_, this_digit] = mult_digit_regex;
+                    let button_effect = (previous_digit) => {
+                        let next_digit = previous_digit * parseInt(this_digit, 10);
+                        if (next_digit > 9999) {return previous_digit} else {return next_digit}
+                    };
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+
+                // divide (can't increase, unchanged)
+                let div_digit_regex = /^\[\/(\d+)\]$/[Symbol.match](button_string)
+                if (div_digit_regex) {
+                    let [_, this_digit] = div_digit_regex;
+                    let button_effect = (previous_digit) => Math.floor(previous_digit / parseInt(this_digit, 10));
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+
+                // digit replace (can increase but not digit count, unchanged)
+                let replace_digit_regex = /^\[(\d+)->(\d+)\]$/[Symbol.match](button_string)
+                if (replace_digit_regex) {
+                    let [_, A, B] = replace_digit_regex;
+                    let button_effect = (previous_digit) => {
+                        let previous_string = previous_digit.toString(10);
+                        let new_string = previous_string.replaceAll(A, B);
+                        return parseInt(new_string, 10);
+                    };
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+
+                // oct (can increase)
+                let octal_digit_regex = /^\[oct\]$/[Symbol.match](button_string)
+                if (octal_digit_regex) {
+                    let button_effect = (previous_digit) => {
+                        let previous_string = previous_digit.toString(8);
+                        let next_digit = parseInt(previous_string, 10);
+                        if (next_digit > 9999) {return previous_digit} else {return next_digit}
+                    };
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+
+                // backspace (can't increase, unchanged)
+                let backspace_digit_regex = /^\[bksp\]$/[Symbol.match](button_string)
+                if (backspace_digit_regex) {
+                    let button_effect = (previous_digit) => Math.floor(previous_digit / 10);
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+                console.log(button_string);
+            }
+
+            let search_stack = [0];
+            let all_displayed_values = new Set(search_stack);
+            console.log(all_displayed_values);
+            while (search_stack.length > 0) {
+                let display_value = search_stack.pop();
+                
+                for (const [button_string, button_effect] of buttons.entries()) {
+                    let result = button_effect(display_value);
+                    console.log(`Pushing button ${button_string} on value ${display_value} to get ${result}`);
+                    
+                    if (all_displayed_values.has(result)) {continue;}
+                    all_displayed_values.add(result);
+                    search_stack.push(result);
+                }
+            }
+            
+            console.log(all_displayed_values);
+            let count = Array.from(all_displayed_values).reduce((acc, a) => acc+a, 0);
+            show_output(false, count);
         }
     </script>
 
@@ -116,6 +205,6 @@
     <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
     <div class="container"><p id="p1out"></p></div>
     <br>
-    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <button type="button" name="p2" onclick="part_2()">Part 2</button>
     <div><p id="p2out"></p></div>
 </body>
