@@ -13,98 +13,8 @@
             outputbox.innerHTML = value;
         }
 
-        function part_1() {
-            let input = grab_input();
-            let buttons = new Map();
-            for (const button_string of input.split(/\s+/g)) {
-                if (!button_string) {continue;}
-                
-                // append digit
-                let append_digit_regex = /^\[(\d+)\]$/[Symbol.match](button_string)
-                if (append_digit_regex) {
-                    let [_, this_digit] = append_digit_regex;
-                    let button_effect = (previous_digit) => previous_digit * 10 + parseInt(this_digit, 10);
-                    buttons.set(button_string, button_effect);
-                    continue;
-                }
-
-                // mult
-                let mult_digit_regex = /^\[\*(\d+)\]$/[Symbol.match](button_string)
-                if (mult_digit_regex) {
-                    let [_, this_digit] = mult_digit_regex;
-                    let button_effect = (previous_digit) => previous_digit * parseInt(this_digit, 10);
-                    buttons.set(button_string, button_effect);
-                    continue;
-                }
-
-                // divide
-                let div_digit_regex = /^\[\/(\d+)\]$/[Symbol.match](button_string)
-                if (div_digit_regex) {
-                    let [_, this_digit] = div_digit_regex;
-                    let button_effect = (previous_digit) => Math.floor(previous_digit / parseInt(this_digit, 10));
-                    buttons.set(button_string, button_effect);
-                    continue;
-                }
-
-                // digit replace
-                let replace_digit_regex = /^\[(\d+)->(\d+)\]$/[Symbol.match](button_string)
-                if (replace_digit_regex) {
-                    let [_, A, B] = replace_digit_regex;
-                    let button_effect = (previous_digit) => {
-                        let previous_string = previous_digit.toString(10);
-                        let new_string = previous_string.replaceAll(A, B);
-                        return parseInt(new_string, 10);
-                    };
-                    buttons.set(button_string, button_effect);
-                    continue;
-                }
-
-                // oct
-                let octal_digit_regex = /^\[oct\]$/[Symbol.match](button_string)
-                if (octal_digit_regex) {
-                    let button_effect = (previous_digit) => {
-                        let previous_string = previous_digit.toString(8);
-                        return parseInt(previous_string, 10);
-                    };
-                    buttons.set(button_string, button_effect);
-                    continue;
-                }
-
-                // backspace
-                let backspace_digit_regex = /^\[bksp\]$/[Symbol.match](button_string)
-                if (backspace_digit_regex) {
-                    let button_effect = (previous_digit) => Math.floor(previous_digit / 10);
-                    buttons.set(button_string, button_effect);
-                    continue;
-                }
-                console.log(button_string);
-            }
-
-            let displayed_values = new Set();
-            displayed_values.add(0);
-            let all_displayed_values = new Set(displayed_values);
-            console.log(all_displayed_values);
-            for (let i = 0; i < 3; i++) {
-                let new_displayed_values = new Set();
-
-                for (const display_value of displayed_values) {
-                    for (const [button_string, button_effect] of buttons.entries()) {
-                        let result = button_effect(display_value);
-                        console.log(`Pushing button ${button_string} on value ${display_value} to get ${result}`);
-                        new_displayed_values.add(result);
-                    }
-                }
-                
-                new_displayed_values.forEach(item => all_displayed_values.add(item))
-                displayed_values = new_displayed_values;
-            }
-
-            console.log(all_displayed_values);
-            let count = Array.from(all_displayed_values).reduce((acc, a) => acc+a, 0);
-            show_output(true, count);
-        }
-
-        function part_2() {
+        // note: for part 1, no series of 3 presses should go >9999
+        function get_buttons() {
             let input = grab_input();
             let buttons = new Map();
             for (const button_string of input.split(/\s+/g)) {
@@ -177,24 +87,50 @@
                 }
                 console.log(button_string);
             }
+            return buttons;
+        }
+
+        function part_1() {
+            let buttons = get_buttons();
+
+            let displayed_values = new Set();
+            displayed_values.add(0);
+            let all_displayed_values = new Set(displayed_values);
+            for (let i = 0; i < 3; i++) {
+                let new_displayed_values = new Set();
+
+                for (const display_value of displayed_values) {
+                    for (const [button_string, button_effect] of buttons.entries()) {
+                        let result = button_effect(display_value);
+                        new_displayed_values.add(result);
+                    }
+                }
+                
+                new_displayed_values.forEach(item => all_displayed_values.add(item))
+                displayed_values = new_displayed_values;
+            }
+
+            let count = Array.from(all_displayed_values).reduce((acc, a) => acc+a, 0);
+            show_output(true, count);
+        }
+
+        function part_2() {
+            let buttons = get_buttons();
 
             let search_stack = [0];
             let all_displayed_values = new Set(search_stack);
-            console.log(all_displayed_values);
             while (search_stack.length > 0) {
                 let display_value = search_stack.pop();
                 
                 for (const [button_string, button_effect] of buttons.entries()) {
                     let result = button_effect(display_value);
-                    console.log(`Pushing button ${button_string} on value ${display_value} to get ${result}`);
-                    
+
                     if (all_displayed_values.has(result)) {continue;}
                     all_displayed_values.add(result);
                     search_stack.push(result);
                 }
             }
             
-            console.log(all_displayed_values);
             let count = Array.from(all_displayed_values).reduce((acc, a) => acc+a, 0);
             show_output(false, count);
         }
