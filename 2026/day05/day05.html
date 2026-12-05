@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<head>
+    <link rel="stylesheet" href="../style.css"></style>
+</head>
+<body>
+    <script>
+        function grab_input() {
+            return document.getElementById("input").value;
+        }
+
+        function show_output(part1, value) {
+            let outputbox = document.getElementById(part1 ? "p1out" : "p2out");
+            outputbox.innerHTML = value;
+        }
+
+        function part_1() {
+            let input = grab_input();
+            let buttons = new Map();
+            for (const button_string of input.split(/\s+/g)) {
+                if (!button_string) {continue;}
+                
+                // append digit
+                let append_digit_regex = /^\[(\d+)\]$/[Symbol.match](button_string)
+                if (append_digit_regex) {
+                    let [_, this_digit] = append_digit_regex;
+                    let button_effect = (previous_digit) => previous_digit * 10 + parseInt(this_digit, 10);
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+
+                // mult
+                let mult_digit_regex = /^\[\*(\d+)\]$/[Symbol.match](button_string)
+                if (mult_digit_regex) {
+                    let [_, this_digit] = mult_digit_regex;
+                    let button_effect = (previous_digit) => previous_digit * parseInt(this_digit, 10);
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+
+                // divide
+                let div_digit_regex = /^\[\/(\d+)\]$/[Symbol.match](button_string)
+                if (div_digit_regex) {
+                    let [_, this_digit] = div_digit_regex;
+                    let button_effect = (previous_digit) => Math.floor(previous_digit / parseInt(this_digit, 10));
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+
+                // digit replace
+                let replace_digit_regex = /^\[(\d+)->(\d+)\]$/[Symbol.match](button_string)
+                if (replace_digit_regex) {
+                    let [_, A, B] = replace_digit_regex;
+                    let button_effect = (previous_digit) => {
+                        let previous_string = previous_digit.toString(10);
+                        let new_string = previous_string.replaceAll(A, B);
+                        return parseInt(new_string, 10);
+                    };
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+
+                // oct
+                let octal_digit_regex = /^\[oct\]$/[Symbol.match](button_string)
+                if (octal_digit_regex) {
+                    let button_effect = (previous_digit) => {
+                        let previous_string = previous_digit.toString(8);
+                        return parseInt(previous_string, 10);
+                    };
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+
+                // backspace
+                let backspace_digit_regex = /^\[bksp\]$/[Symbol.match](button_string)
+                if (backspace_digit_regex) {
+                    let button_effect = (previous_digit) => Math.floor(previous_digit / 10);
+                    buttons.set(button_string, button_effect);
+                    continue;
+                }
+                console.log(button_string);
+            }
+
+            let displayed_values = new Set();
+            displayed_values.add(0);
+            let all_displayed_values = new Set(displayed_values);
+            console.log(all_displayed_values);
+            for (let i = 0; i < 3; i++) {
+                let new_displayed_values = new Set();
+
+                for (const display_value of displayed_values) {
+                    for (const [button_string, button_effect] of buttons.entries()) {
+                        let result = button_effect(display_value);
+                        console.log(`Pushing button ${button_string} on value ${display_value} to get ${result}`);
+                        new_displayed_values.add(result);
+                    }
+                }
+                
+                new_displayed_values.forEach(item => all_displayed_values.add(item))
+                displayed_values = new_displayed_values;
+            }
+
+            //console.log(buttons);
+            console.log(all_displayed_values);
+            let count = Array.from(all_displayed_values).reduce((acc, a) => acc+a, 0);
+            show_output(true, count);
+        }
+
+        function part_2() {
+            let input = grab_input();
+            show_output(false, "count");
+        }
+    </script>
+
+    <textarea name="input" id="input" autofocus cols="60" rows="10"></textarea>
+    <br><br>
+    <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
+    <div class="container"><p id="p1out"></p></div>
+    <br>
+    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <div><p id="p2out"></p></div>
+</body>
