@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<head>
+    <link rel="stylesheet" href="../style.css"></style>
+</head>
+<body>
+    <script>
+        function grab_input() {
+            return document.getElementById("input").value;
+        }
+
+        function show_output(part1, value) {
+            let outputbox = document.getElementById(part1 ? "p1out" : "p2out");
+            outputbox.innerHTML = value;
+        }
+
+        function part_1() {
+            let input = grab_input();
+
+            let graph = new Map();
+            for (const line of input.split(/\s/g)) {
+                if (!line) {continue;}
+                let [this_node, other_nodes] = line.split("-");
+                for (const other_node of other_nodes.split(/,/g)) {
+                    graph.getOrInsert(this_node, new Set()).add(other_node);
+                    graph.getOrInsert(other_node, new Set()).add(this_node);
+                }
+            }
+            console.log(graph);
+
+            let possible_nodes = new Set(graph.keys());
+            console.log(possible_nodes);
+            while (possible_nodes.size > 1) {
+                let next_possible_nodes = new Set();
+
+                for (const node of possible_nodes) {
+                    if (possible_nodes.intersection(graph.get(node)).size >= 4) {
+                        next_possible_nodes.add(node);
+                    }
+                }
+
+                possible_nodes = next_possible_nodes;
+            }
+
+            show_output(true, possible_nodes.values().next().value);
+        }
+
+        function part_2() {
+            let input = grab_input();
+            let count = "n/a";
+            show_output(false, count);
+        }
+    </script>
+
+    <textarea name="input" id="input" autofocus cols="60" rows="10"></textarea>
+    <br><br>
+    <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
+    <div class="container"><p id="p1out"></p></div>
+    <br>
+    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <div><p id="p2out"></p></div>
+</body>
