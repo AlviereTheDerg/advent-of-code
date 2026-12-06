@@ -13,7 +13,7 @@
             outputbox.innerHTML = value;
         }
 
-        function part_1() {
+        function get_connection_graph() {
             let input = grab_input();
 
             let graph = new Map();
@@ -21,14 +21,18 @@
                 if (!line) {continue;}
                 let [this_node, other_nodes] = line.split("-");
                 for (const other_node of other_nodes.split(/,/g)) {
-                    graph.getOrInsert(this_node, new Set()).add(other_node);
-                    graph.getOrInsert(other_node, new Set()).add(this_node);
+                    graph.getOrInsert(parseInt(this_node, 10), new Set()).add(parseInt(other_node, 10));
+                    graph.getOrInsert(parseInt(other_node, 10), new Set()).add(parseInt(this_node, 10));
                 }
             }
-            console.log(graph);
+
+            return graph;
+        }
+
+        function part_1() {
+            let graph = get_connection_graph();
 
             let possible_nodes = new Set(graph.keys());
-            console.log(possible_nodes);
             while (possible_nodes.size > 1) {
                 let next_possible_nodes = new Set();
 
@@ -44,10 +48,101 @@
             show_output(true, possible_nodes.values().next().value);
         }
 
+        function get_all_dists(graph, node) {
+            let distances = [[node, 0]];
+            let seen = new Set([node]);
+            for (let index = 0; index < distances.length; index++) {
+                let [here, dist] = distances[index];
+                for (const neighbour of graph.get(here)) {
+                    if (seen.has(neighbour)) {continue;}
+                    distances.push([neighbour, dist+1]);
+                    seen.add(neighbour);
+                }
+            }
+            return new Map(distances);
+        }
+
         function part_2() {
-            let input = grab_input();
-            let count = "n/a";
-            show_output(false, count);
+            let graph = get_connection_graph();
+            let corners = [];
+            for (const [node, neighbours] of graph.entries()) {
+                if (neighbours.size == 2) {corners.push(node);}
+            }
+            console.log(corners);
+            let size = Math.floor(Math.sqrt(graph.size)) - 1;
+
+            let positions = new Map([
+                [1, [47,30]],
+                [2, [29,59]],
+                [3, [56,35]]
+            ]);
+            let positions_distances = new Map();
+            for (const node of corners) {
+                positions_distances.set(node, get_all_dists(graph, node));
+            }
+            console.log(positions_distances);
+
+            for (const corner of corners) {
+                console.log(`${corner}: ${positions_distances.get(corner).get(1)}, ${positions_distances.get(corner).get(2)}, ${positions_distances.get(corner).get(3)}`);
+            }
+
+            // select some random corner a
+            let a = corners[0];
+            // get its adjacent corners
+            let a_adjacents = [];
+            for (const corner of corners) {
+                if (positions_distances.get(a).get(corner) == size) {a_adjacents.push(corner);}
+            }
+
+            // get coordinate b such that ab is along the y axis (dist from ab = x distance)
+            // dist from ab = (dist from a + dist from b - dist between a and b) / 2
+            // if (difference between 1 and 2 along x axis = difference between 1 and 2's dist from ab) then ab is along y
+            let [b,c] = a_adjacents;
+            function dist_from_ab(coord) {
+                return (positions_distances.get(a).get(coord) + positions_distances.get(b).get(coord) - size) / 2;
+            }
+            function dist_from_ac(coord) {
+                return (positions_distances.get(a).get(coord) + positions_distances.get(c).get(coord) - size) / 2;
+            }
+            if (true) {
+                let x_diff = Math.abs(positions.get(2)[0] - positions.get(1)[0]);
+                let ab1 = dist_from_ab(1);
+                let ab2 = dist_from_ab(2);
+                if (x_diff != Math.abs(ab1 - ab2)) {
+                    [b,c] = [c,b]
+                }
+            }
+
+            // identify whether ab is to left or to right of values
+            // 1.x < 2.x => 1 is left of 2
+            // ab1 < ab2 => 1 is closer to ab than 2
+            // 1 left and 1 closer => ab left
+            // 1 not left and 1 closer => ab right
+            // 1 left and 1 further => ab right
+            // 1 not left and 1 further => ab left
+            let ab_left = (positions.get(1)[0] < positions.get(2)[0]) == (dist_from_ab(1) < dist_from_ab(2))
+
+            // identify whether ac is to up or to down of values
+            // same as above but with y
+            let ac_down = (positions.get(1)[1] < positions.get(2)[1]) == (dist_from_ac(1) < dist_from_ac(2))
+            
+            console.log(`${a}, ${b}, ${c}, ${ab_left}, ${ac_down}`);
+
+            function locatinate(coord) {
+                // get diffs relative to the distance of coord 1
+                let x_diff = dist_from_ab(coord) - dist_from_ab(1);
+                let y_diff = dist_from_ac(coord) - dist_from_ac(1);
+
+                // if ab is left then dist_from_ab is a positive x displacement
+                let goal_x = positions.get(1)[0] + (ab_left ? 1 : -1) * x_diff;
+
+                // if ac is down then dist_from_ac is a positive y displacement
+                let goal_y = positions.get(1)[1] + (ac_down ? 1 : -1) * y_diff;
+
+                return [goal_x, goal_y];
+            }
+
+            show_output(false, locatinate(2026));
         }
     </script>
 
@@ -56,6 +151,6 @@
     <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
     <div class="container"><p id="p1out"></p></div>
     <br>
-    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <button type="button" name="p2" onclick="part_2()">Part 2</button>
     <div><p id="p2out"></p></div>
 </body>
