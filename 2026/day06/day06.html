@@ -68,7 +68,6 @@
             for (const [node, neighbours] of graph.entries()) {
                 if (neighbours.size == 2) {corners.push(node);}
             }
-            console.log(corners);
             let size = Math.floor(Math.sqrt(graph.size)) - 1;
 
             let positions = new Map([
@@ -79,11 +78,6 @@
             let positions_distances = new Map();
             for (const node of corners) {
                 positions_distances.set(node, get_all_dists(graph, node));
-            }
-            console.log(positions_distances);
-
-            for (const corner of corners) {
-                console.log(`${corner}: ${positions_distances.get(corner).get(1)}, ${positions_distances.get(corner).get(2)}, ${positions_distances.get(corner).get(3)}`);
             }
 
             // select some random corner a
@@ -125,8 +119,6 @@
             // identify whether ac is to up or to down of values
             // same as above but with y
             let ac_down = (positions.get(1)[1] < positions.get(2)[1]) == (dist_from_ac(1) < dist_from_ac(2))
-            
-            console.log(`${a}, ${b}, ${c}, ${ab_left}, ${ac_down}`);
 
             function locatinate(coord) {
                 // get diffs relative to the distance of coord 1
