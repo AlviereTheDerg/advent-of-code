@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<head>
+    <link rel="stylesheet" href="../style.css"></style>
+</head>
+<body>
+    <script>
+        function grab_input() {
+            return document.getElementById("input").value;
+        }
+
+        function show_output(part1, value) {
+            let outputbox = document.getElementById(part1 ? "p1out" : "p2out");
+            outputbox.innerHTML = value;
+        }
+
+        function part_1() {
+            let input = grab_input();
+            let definites = new Map();
+            let relatives = new Map();
+            let betweens = new Map();
+
+            let definites_regex = /^(\w+) is at (\d+),(\d+)$/;
+            let relatives_regex = /^(\w+) is ([+-]\d+),([+-]\d+) from (\w+)$/;
+            let betweens_regex = /^(\w+) is between (\w+) and (\w+)$/;
+            for (const line of input.split(/\r?\n/g)) {
+                if (!line) {continue;}
+                
+                let definites_results = definites_regex[Symbol.match](line);
+                if (definites_results) {
+                    let [_, here, x,y] = definites_results;
+                    definites.set(here, [parseInt(x,10),parseInt(y,10)]);
+                    continue;
+                }
+
+                let relatives_results = relatives_regex[Symbol.match](line);
+                if (relatives_results) {
+                    let [_, here, x,y, elsewhere] = relatives_results;
+                    relatives.set(here, [elsewhere, parseInt(x,10),parseInt(y,10)]);
+                    continue;
+                }
+
+                let betweens_results = betweens_regex[Symbol.match](line);
+                if (betweens_results) {
+                    let [_, here, x, y] = betweens_results;
+                    betweens.set(here, [x, y]);
+                    continue;
+                }
+                console.log(`Line failed to match: ${line}`);
+            }
+
+            function locatinate(node) {
+                if (definites.has(node)) {
+                    // do nothing
+                }
+                if (relatives.has(node)) {
+                    let [parent, x_off, y_off] = relatives.get(node);
+                    let [x_base, y_base] = locatinate(parent);
+                    definites.set(node, [x_base+x_off, y_base+y_off]);
+                    relatives.delete(node);
+                }
+                if (betweens.has(node)) {
+                    let [parent1, parent2] = betweens.get(node);
+                    let [x1, y1] = locatinate(parent1);
+                    let [x2, y2] = locatinate(parent2);
+                    definites.set(node, [(x1+x2)/2, (y1+y2)/2]);
+                    betweens.delete(node);
+                }
+                return definites.get(node);
+            }
+
+            let shovel_loc = locatinate("SHOVEL");
+            show_output(true, shovel_loc);
+        }
+
+        function part_2() {
+            let input = grab_input();
+            let count = "n/a";
+            show_output(false, count);
+        }
+    </script>
+
+    <textarea name="input" id="input" autofocus cols="60" rows="10"></textarea>
+    <br><br>
+    <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
+    <div class="container"><p id="p1out"></p></div>
+    <br>
+    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <div><p id="p2out"></p></div>
+</body>
