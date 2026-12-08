@@ -22,7 +22,7 @@
             let N = Math.ceil(Math.sqrt(offset_index));
             while (N*(N+1)/2 < offset_index) { N++; }
 
-            // distance from that smallest triangle number is the index it appears at from N as the characters added
+            // distance from that smallest triangle number is the index it appears at from N-1 as the characters added
             offset_index -= N*(N+1)/2;
             offset_index *= -1;
             offset_index += N-1;
@@ -32,7 +32,8 @@
         function run(offset) {
             let input = /^Seed: (\w+)\r?\nPassword start: (\d+)\r?\nPassword length: (\d+)\r?\n?$/[Symbol.match](grab_input());
             let [_, seed, start, length] = input;
-            start = parseInt(start, 10) + offset; // Number.MAX_SAFE_INTEGER = 9007199254740991 which >10x 100000000000000
+            // Number.MAX_SAFE_INTEGER = 9007199254740991 which >10x 100000000000000 so this is fine
+            start = parseInt(start, 10) + offset;
             length = parseInt(length, 10);
 
             let seed_chars = seed.split('');
@@ -44,30 +45,8 @@
         }
 
         function part_1() {
-            let input = /^Seed: (\w+)\r?\nPassword start: (\d+)\r?\nPassword length: (\d+)\r?\n?$/[Symbol.match](grab_input());
-            let [_, seed, start, length] = input;
-            start = parseInt(start, 10);
-            length = parseInt(length, 10);
-            let password_chars = seed.split('');
-            let min_chars = start + length;
-            let N = 0;
-            while (password_chars.length < min_chars) {
-                for (let i = N; i >= 0; i--) {
-                    password_chars.push(password_chars[N+i]);
-                }
-                N++;
-            }
-            console.log(password_chars);
-            let password_string = password_chars.join('');
-            console.log(password_string);
-            let count = password_string.substring(start-1, start+length-1);
-            let test_password_chars = [];
+            let count = run(0);
             show_output(true, count);
-            for (let i = start - 1; i < start + length - 1; i++) {
-                test_password_chars.push(seed.charAt(collapse_index(seed.length, i)));
-            }
-            console.log(count);
-            console.log(test_password_chars.join(''));
         }
 
         function part_2() {
