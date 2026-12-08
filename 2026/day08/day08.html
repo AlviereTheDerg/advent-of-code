@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<head>
+    <link rel="stylesheet" href="../style.css"></style>
+</head>
+<body>
+    <script>
+        function grab_input() {
+            return document.getElementById("input").value;
+        }
+
+        function show_output(part1, value) {
+            let outputbox = document.getElementById(part1 ? "p1out" : "p2out");
+            outputbox.innerHTML = value;
+        }
+
+        function part_1() {
+            let input = /^Seed: (\w+)\r?\nPassword start: (\d+)\r?\nPassword length: (\d+)\r?\n?$/[Symbol.match](grab_input());
+            let [_, seed, start, length] = input;
+            start = parseInt(start, 10);
+            length = parseInt(length, 10);
+            let password_chars = seed.split('');
+            let min_chars = start + length;
+            let N = 0;
+            console.log(password_chars);
+            while (password_chars.length < min_chars) {
+                for (let i = N; i >= 0; i--) {
+                    password_chars.push(password_chars[N+i]);
+                }
+                N++;
+            }
+            let password_string = password_chars.join('');
+            let count = password_string.substring(start-1, start+length-1);
+            show_output(true, count);
+        }
+
+        function part_2() {
+            let input = grab_input();
+            let count = "count";
+            show_output(false, count);
+        }
+    </script>
+
+    <textarea name="input" id="input" autofocus cols="60" rows="10"></textarea>
+    <br><br>
+    <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
+    <div class="container"><p id="p1out"></p></div>
+    <br>
+    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <div><p id="p2out"></p></div>
+</body>
