@@ -15,129 +15,6 @@
 
         function run() {
             let input = grab_input();
-            let definites = new Map(); // key, [x, y]
-            let relatives = new Map(); // key, [parent, x_off, y_off]
-            let betweens = new Map(); // key, [parent_1, parent_2]
-            let rules_as_stated = []; // 
-            let rules = []; // list of maps with reserved keyword sum, sum is coordinate [x,y], each other 
-
-            let definites_regex = /^(\w+) is at (\d+),(\d+)$/;
-            let relatives_regex = /^(\w+) is ([+-]\d+),([+-]\d+) from (\w+)$/;
-            let betweens_regex = /^(\w+) is between (\w+) and (\w+)$/;
-            for (const line of input.split(/\r?\n/g)) {
-                if (!line) {continue;}
-                
-                let definites_results = definites_regex[Symbol.match](line);
-                if (definites_results) {
-                    let [_, here, x,y] = definites_results;
-                    definites.set(here, [parseInt(x,10),parseInt(y,10)]);
-                    continue;
-                }
-
-                let relatives_results = relatives_regex[Symbol.match](line);
-                if (relatives_results) {
-                    let [_, here, x,y, elsewhere] = relatives_results;
-                    relatives.set(here, [elsewhere, parseInt(x,10),parseInt(y,10)]);
-                    rules_as_stated.push([here, elsewhere, parseInt(x,10), parseInt(y,10)])
-                    continue;
-                }
-
-                let betweens_results = betweens_regex[Symbol.match](line);
-                if (betweens_results) {
-                    let [_, here, x, y] = betweens_results;
-                    betweens.set(here, [x, y]);
-                    rules_as_stated.push([here, x, y])
-                    continue;
-                }
-                console.log(`Line failed to match: ${line}`);
-            }
-
-            function attempt_elim_relative([a, b, x_off, y_off]) {
-                if (definites.has(a) && definites.has(b)) {
-                    // clear this rule from list
-                } else if (definites.has(b)) {
-                    let [x, y] = definites.get(b)
-                    definites.set(a, [x+x_off,y+y_off])
-                } else if (definites.has(a)) {
-                    let [x, y] = definites.get(a)
-                    definites.set(b, [x-x_off,y-y_off])
-                } else {
-                    return false;
-                }
-                return true;
-            }
-
-            function attempt_elim_between([a, b, c]) {
-                if (definites.has(a) && definites.has(b) && definites.has(c)) {
-                    // clear this rule from list
-                } else if (definites.has(b) && definites.has(c)) {
-                    let [x1,y1] = definites.get(b);
-                    let [x2,y2] = definites.get(c);
-                    definites.set(a, [(x1+x2)/2, (y1+y2)/2]); // a = (b+c)/2
-                } else if (definites.has(a) && definites.has(b)) {
-                    let [x1,y1] = definites.get(a);
-                    let [x2,y2] = definites.get(b);
-                    definites.set(c, [(x1-x2)*2 + x2, (y1-y2)*2 + y2]); // c = (a-b)*2+b
-                } else if (definites.has(a) && definites.has(c)) {
-                    let [x1,y1] = definites.get(a);
-                    let [x2,y2] = definites.get(c);
-                    definites.set(b, [(x1-x2)*2 + x2, (y1-y2)*2 + y2]); // b = (a-c)*2+c
-                } else {
-                    return false;
-                }
-                return true;
-            }
-
-            console.log(`${definites.size} ${rules_as_stated.length}`);
-            let rule_pruned = true;
-            while (rule_pruned) {
-                rule_pruned = false;
-                let remaining_rules = [];
-                for (const rule of rules_as_stated) {
-                    if (rule.length == 4 && attempt_elim_relative(rule)) { // a is coord from b
-                        rule_pruned = true;
-                        continue;
-                    }
-                    if (rule.length == 3 && attempt_elim_between(rule)) { // a is between b and c
-                        rule_pruned == true;
-                        continue;
-                    }
-                    remaining_rules.push(rule);
-                }
-                rules_as_stated = remaining_rules;
-            }
-            console.log(`${definites.size} ${rules_as_stated.length}`);
-            console.log(definites);
-            console.log(rules_as_stated);
-
-            function locatinate(node) {
-                //console.log(node);
-                if (definites.has(node)) {
-                    // do nothing
-                }
-                if (relatives.has(node)) {
-                    let [parent, x_off, y_off] = relatives.get(node);
-                    let [x_base, y_base] = locatinate(parent);
-                    definites.set(node, [x_base+x_off, y_base+y_off]);
-                    relatives.delete(node);
-                }
-                if (betweens.has(node)) {
-                    let [parent1, parent2] = betweens.get(node);
-                    let [x1, y1] = locatinate(parent1);
-                    let [x2, y2] = locatinate(parent2);
-                    definites.set(node, [(x1+x2)/2, (y1+y2)/2]);
-                    betweens.delete(node);
-                }
-                return definites.get(node);
-            }
-
-            show_output(true, locatinate("SHOVEL"));
-            console.log(definites.size);
-            //show_output(false, locatinate("X"));
-        }
-
-        function run_2() {
-            let input = grab_input();
             let detected_nodes = new Map();
             let rules_raw = []; 
             // list of maps with reserved keyword sum
@@ -287,11 +164,6 @@
                 for (let row_update = 0; row_update < rules.length; row_update++) {
                     if (row_update == pivot_row) {continue;} // skip the pivot
                     let mult = rules[row_update][pivot_column] / rules[pivot_row][pivot_column];
-                    if (isNaN(mult)) {
-                        console.log(`${rules[row_update][pivot_column]},${rules[pivot_row][pivot_column]}`);
-                        console.log("oh no");
-                        break;
-                    }
                     if (mult == 0) {continue;}
                     add_row(pivot_row, row_update, -mult);
                     gcf_flatten_row(row_update);
@@ -318,6 +190,6 @@
     <button type="button" name="p1" onclick="run()">Run</button><br>
     <div class="container"><p id="p1out"></p></div>
     <br>
-    <button type="button" name="p2" onclick="run_2()">Part 2</button>
+    <!--<button type="button" name="p2" onclick="run_2()">Part 2</button>-->
     <div><p id="p2out"></p></div>
 </body>
