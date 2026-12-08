@@ -13,11 +13,13 @@
             outputbox.innerHTML = value;
         }
 
-        function part_1() {
+        function run() {
             let input = grab_input();
-            let definites = new Map();
-            let relatives = new Map();
-            let betweens = new Map();
+            let definites = new Map(); // key, [x, y]
+            let relatives = new Map(); // key, [parent, x_off, y_off]
+            let betweens = new Map(); // key, [parent_1, parent_2]
+            let rules_as_stated = []; // 
+            let rules = []; // list of maps with reserved keyword sum, sum is coordinate [x,y], each other 
 
             let definites_regex = /^(\w+) is at (\d+),(\d+)$/;
             let relatives_regex = /^(\w+) is ([+-]\d+),([+-]\d+) from (\w+)$/;
@@ -36,6 +38,7 @@
                 if (relatives_results) {
                     let [_, here, x,y, elsewhere] = relatives_results;
                     relatives.set(here, [elsewhere, parseInt(x,10),parseInt(y,10)]);
+                    rules_as_stated.push([here, elsewhere, parseInt(x,10), parseInt(y,10)])
                     continue;
                 }
 
@@ -43,12 +46,72 @@
                 if (betweens_results) {
                     let [_, here, x, y] = betweens_results;
                     betweens.set(here, [x, y]);
+                    rules_as_stated.push([here, x, y])
                     continue;
                 }
                 console.log(`Line failed to match: ${line}`);
             }
 
+            function attempt_elim_relative([a, b, x_off, y_off]) {
+                if (definites.has(a) && definites.has(b)) {
+                    // clear this rule from list
+                } else if (definites.has(b)) {
+                    let [x, y] = definites.get(b)
+                    definites.set(a, [x+x_off,y+y_off])
+                } else if (definites.has(a)) {
+                    let [x, y] = definites.get(a)
+                    definites.set(b, [x-x_off,y-y_off])
+                } else {
+                    return false;
+                }
+                return true;
+            }
+
+            function attempt_elim_between([a, b, c]) {
+                if (definites.has(a) && definites.has(b) && definites.has(c)) {
+                    // clear this rule from list
+                } else if (definites.has(b) && definites.has(c)) {
+                    let [x1,y1] = definites.get(b);
+                    let [x2,y2] = definites.get(c);
+                    definites.set(a, [(x1+x2)/2, (y1+y2)/2]); // a = (b+c)/2
+                } else if (definites.has(a) && definites.has(b)) {
+                    let [x1,y1] = definites.get(a);
+                    let [x2,y2] = definites.get(b);
+                    definites.set(c, [(x1-x2)*2 + x2, (y1-y2)*2 + y2]); // c = (a-b)*2+b
+                } else if (definites.has(a) && definites.has(c)) {
+                    let [x1,y1] = definites.get(a);
+                    let [x2,y2] = definites.get(c);
+                    definites.set(b, [(x1-x2)*2 + x2, (y1-y2)*2 + y2]); // b = (a-c)*2+c
+                } else {
+                    return false;
+                }
+                return true;
+            }
+
+            console.log(`${definites.size} ${rules_as_stated.length}`);
+            let rule_pruned = true;
+            while (rule_pruned) {
+                rule_pruned = false;
+                let remaining_rules = [];
+                for (const rule of rules_as_stated) {
+                    if (rule.length == 4 && attempt_elim_relative(rule)) { // a is coord from b
+                        rule_pruned = true;
+                        continue;
+                    }
+                    if (rule.length == 3 && attempt_elim_between(rule)) { // a is between b and c
+                        rule_pruned == true;
+                        continue;
+                    }
+                    remaining_rules.push(rule);
+                }
+                rules_as_stated = remaining_rules;
+            }
+            console.log(`${definites.size} ${rules_as_stated.length}`);
+            console.log(definites);
+            console.log(rules_as_stated);
+
             function locatinate(node) {
+                //console.log(node);
                 if (definites.has(node)) {
                     // do nothing
                 }
@@ -68,22 +131,193 @@
                 return definites.get(node);
             }
 
-            let shovel_loc = locatinate("SHOVEL");
-            show_output(true, shovel_loc);
+            show_output(true, locatinate("SHOVEL"));
+            console.log(definites.size);
+            //show_output(false, locatinate("X"));
         }
 
-        function part_2() {
+        function run_2() {
             let input = grab_input();
-            let count = "n/a";
-            show_output(false, count);
+            let detected_nodes = new Map();
+            let rules_raw = []; 
+            // list of maps with reserved keyword sum
+            // sum is coordinate [x,y]
+            // each other value is integer coordinate s.t. sum is accurate
+            // a is at x,y => a:1 sum:[x,y]
+            // a is x,y from b => a-b=[x,y] => a:1 b:-1 sum:[x,y]
+            // a is between b and c => a=(b+c)/2 => 2*a=b+c => 2*a-b-c=[0,0] => a:2 b:-1 c:-1 sum:[0,0]
+
+            let definites_regex = /^(\w+) is at (\d+),(\d+)$/;
+            let relatives_regex = /^(\w+) is ([+-]\d+),([+-]\d+) from (\w+)$/;
+            let betweens_regex = /^(\w+) is between (\w+) and (\w+)$/;
+            for (const line of input.split(/\r?\n/g)) {
+                if (!line) {continue;}
+
+                function detect_nodes(nodes) {
+                    for (const node of nodes) {
+                        if (!detected_nodes.has(node)) {
+                            detected_nodes.set(node, detected_nodes.size);
+                        }
+                    }
+                    
+                }
+                
+                let definites_results = definites_regex[Symbol.match](line);
+                if (definites_results) {
+                    let [_, here, x,y] = definites_results;
+                    detect_nodes([here]);
+                    rules_raw.push(new Map([
+                        [here, 1],
+                        ["sum", [parseInt(x,10),parseInt(y,10)]]
+                    ]));
+                    continue;
+                }
+
+                let relatives_results = relatives_regex[Symbol.match](line);
+                if (relatives_results) {
+                    let [_, here, x,y, elsewhere] = relatives_results;
+                    detect_nodes([here,elsewhere]);
+                    rules_raw.push(new Map([
+                        [here, 1],
+                        [elsewhere, -1],
+                        ["sum", [parseInt(x,10),parseInt(y,10)]]
+                    ]));
+                    continue;
+                }
+
+                let betweens_results = betweens_regex[Symbol.match](line);
+                if (betweens_results) {
+                    let [_, here, x, y] = betweens_results;
+                    detect_nodes([here,x,y]);
+                    rules_raw.push(new Map([
+                        [here, 2],
+                        [x, -1],
+                        [y, -1],
+                        ["sum", [0,0]]
+                    ]));
+                    continue;
+                }
+                console.log(`Line failed to match: ${line}`);
+            }
+            
+            detect_nodes(["sum"]);
+            let rules = new Array();
+            for (const rule of rules_raw) {
+                let new_rule = new Array(detected_nodes.size).fill(0);
+                for (const [node, val] of rule) {
+                    new_rule[detected_nodes.get(node)] = val;
+                }
+                rules.push(new_rule);
+            }
+
+            // matrix reduction time!!!!
+            function swap_rows(a,b) {
+                [rules[a],rules[b]] = [rules[b],rules[a]];
+            }
+
+            function add_row(source, dest, scale) {
+                for (let i = 0; i < rules[dest].length - 1; i++) {
+                    rules[dest][i] += rules[source][i] * scale;
+                }
+                rules[dest][rules[dest].length - 1][0] += rules[source][rules[source].length - 1][0] * scale;
+                rules[dest][rules[dest].length - 1][1] += rules[source][rules[source].length - 1][1] * scale;
+            }
+
+            function mult_row(row, scale) {
+                for (let i = 0; i < rules[row].length - 1; i++) {
+                    rules[row][i] *= scale;
+                }
+                rules[row][rules[row].length - 1][0] *= scale;
+                rules[row][rules[row].length - 1][1] *= scale;
+            }
+
+            function gcf_func(values) {
+                if (values.length == 0) {return 1;}
+                let gcf = values.pop();
+                while (values.length > 0 && gcf != 1) {
+                    let [a,b] = [gcf, values.pop()]
+                    while (b > 0) {
+                        [a,b] = [b, a%b];
+                    }
+                    gcf = a;
+                }
+                return gcf;
+            }
+
+            // divide a row by the gcf of all of its values and try to set the first value to positive
+            function gcf_flatten_row(row) {
+                let row_contents = [];
+                for (let i = 0; i < rules[row].length - 1; i++) {
+                    if (rules[row][i] != 0) {
+                        row_contents.push(Math.abs(rules[row][i]));
+                    }
+                }
+                for (const coord_val of rules[row][rules[row].length - 1]) {
+                    if (coord_val != 0) {
+                        row_contents.push(Math.abs(coord_val))
+                    }
+                }
+                if (row_contents.length == 0) {return;}
+                let row_sign = row_contents[0] / Math.abs(row_contents[0]);
+                let gcf = gcf_func(row_contents);
+                mult_row(row, row_sign / gcf);
+            }
+
+            let pivot_row = 0;
+            let pivot_column = 0;
+            while (pivot_row < rules.length && pivot_column < detected_nodes.size-1) {
+                // find a good pivot
+                let pivot_options = new Map(); // key (pivot entry): value (pivot row)
+                let abs_pivot_options = []; // list for GCF shenanigans
+                for (let option = pivot_row; option < rules.length; option++) {
+                    if (rules[option][pivot_column] == 0) {continue;} // no pivot to be found
+                    gcf_flatten_row(option);
+                    pivot_options.set(rules[option][pivot_column], option);
+                    abs_pivot_options.push(Math.abs(rules[option][pivot_column]));
+                }
+                if (pivot_options.size == 0) { // all possible pivots = 0
+                    pivot_column += 1; // try again with next column
+                    continue;
+                }
+                let pivot = gcf_func(abs_pivot_options);
+                if (!pivot_options.has(pivot)) {pivot *= -1};
+                pivot = pivot_options.get(pivot);
+
+                swap_rows(pivot_row, pivot)
+                for (let row_update = 0; row_update < rules.length; row_update++) {
+                    if (row_update == pivot_row) {continue;} // skip the pivot
+                    let mult = rules[row_update][pivot_column] / rules[pivot_row][pivot_column];
+                    if (isNaN(mult)) {
+                        console.log(`${rules[row_update][pivot_column]},${rules[pivot_row][pivot_column]}`);
+                        console.log("oh no");
+                        break;
+                    }
+                    if (mult == 0) {continue;}
+                    add_row(pivot_row, row_update, -mult);
+                    gcf_flatten_row(row_update);
+                }
+                pivot_row += 1;
+                pivot_column += 1;
+            }
+
+            let SHOVEL_column = detected_nodes.get("SHOVEL");
+            let X_column = detected_nodes.get("X");
+            for (const rule of rules) {
+                if (rule[SHOVEL_column] == 1) { 
+                    show_output(true, rule[rule.length - 1]);
+                }
+                if (rule[X_column] == 1) { 
+                    show_output(false, rule[rule.length - 1]);
+                }
+            }
         }
     </script>
 
     <textarea name="input" id="input" autofocus cols="60" rows="10"></textarea>
     <br><br>
-    <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
+    <button type="button" name="p1" onclick="run()">Run</button><br>
     <div class="container"><p id="p1out"></p></div>
     <br>
-    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <button type="button" name="p2" onclick="run_2()">Part 2</button>
     <div><p id="p2out"></p></div>
 </body>
