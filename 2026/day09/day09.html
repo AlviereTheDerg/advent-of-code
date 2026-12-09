@@ -13,7 +13,7 @@
             outputbox.innerHTML = value;
         }
 
-        function deduce_trace(left, right, up, down) {
+        function simple_deduce_trace(left, right, up, down) {
             if (left + right + up + down != 2) {
                 return '.';
             } else if (left && right) {
@@ -33,6 +33,62 @@
             }
         }
 
+        function simple_repair_board(board) {
+            let damaged_traces = [];
+            for (const [row, row_values] of board.entries()) {
+                for (const [col, value] of row_values.entries()) {
+                    if (value == '.') {
+                        damaged_traces.push([row,col]);
+                    }
+                }
+            }
+
+            let trace_repaired = true;
+            while (trace_repaired) {
+                trace_repaired = false;
+                let remaining_damaged_traces = [];
+                for (const [y,x] of damaged_traces) { // can assume this y,x is a '.'
+                    let [left, right, up, down] = [0,0,0,0];
+
+                    // get Must connect
+                    // left => y,x-1, stuff that connects right => - F L
+                    if (x-1>=0 && "-FL".includes(board[y][x-1])) { left = 1; }
+                    // right => y,x-1, stuff that connects left => - 7 J
+                    if (x+1<board[y].length && "-7J".includes(board[y][x+1])) { right = 1; }
+                    // up => y-1,x, stuff that connects down => | F 7
+                    if (y-1>=0 && "|F7".includes(board[y-1][x])) { up = 1; }
+                    // down => y+1,x, stuff that connects up => | L J
+                    if (y+1<board.length && "|LJ".includes(board[y+1][x])) { down = 1; }
+                    let deduced = simple_deduce_trace(left, right, up, down);
+                    if (deduced != '.') {
+                        trace_repaired = true;
+                        board[y][x] = deduced;
+                        continue;
+                    }
+
+                    // get Can connect
+                    // same as above but include .
+                    if (x-1>=0 && ".-FL".includes(board[y][x-1])) { left = 1; }
+                    if (x+1<board[y].length && ".-7J".includes(board[y][x+1])) { right = 1; }
+                    if (y-1>=0 && ".|F7".includes(board[y-1][x])) { up = 1; }
+                    if (y+1<board.length && ".|LJ".includes(board[y+1][x])) { down = 1; }
+
+                    deduced = simple_deduce_trace(left, right, up, down);
+                    if (deduced != '.') {
+                        trace_repaired = true;
+                        board[y][x] = deduced;
+                        continue;
+                    }
+
+                    remaining_damaged_traces.push([y,x]);
+                }
+
+                damaged_traces = remaining_damaged_traces;
+            }
+
+            return board;
+        }
+
         function get_print_time(board) {
             let times = new Map([
                 ['|',2],
@@ -48,12 +104,7 @@
             let score = 0;
             for (const [row, row_values] of board.entries()) {
                 for (const [col, value] of row_values.entries()) {
-                    let mult = (1 + row + col*1000);
-                    let this_score = times.get(value) * mult;
-                    if (this_score != 0) {
-                        console.log(`${value} at [${row},${col}]: mult=${mult}, score=${this_score}`);
-                    }
-                    score += this_score;
+                    score += times.get(value) * (1 + row + col*1000);
                 }
             }
             return score;
@@ -61,72 +112,13 @@
 
         function part_1() {
             let board = [];
-            let damaged_traces = [];
             for (const line of grab_input().split(/\r?\n/g)) {
                 if (line == "") { continue; }
-                let row_count = board.length;
-                let row_vals = line.split('');
-                for (const [i, char] of row_vals.entries()) {
-                    console.log(`${i}, ${char}`);
-                    if (char == '.') { damaged_traces.push([row_count, i]); }
-                }
-                board.push(row_vals);
+                board.push(line.split(''));
             }
 
-            let trace_repaired = true;
-            while (trace_repaired) {
-                trace_repaired = false;
-                let remaining_damaged_traces = [];
-                console.log(`${damaged_traces.length} damaged traces`);
-                for (const [y,x] of damaged_traces) { // can assume this y,x is a '.'
-                    let [left, right, up, down] = [0,0,0,0];
-
-                    // get Must connect
-                    // left => y,x-1, stuff that connects right => - F L
-                    if (x-1>=0 && "-FL".includes(board[y][x-1])) { left = 1; }
-                    // right => y,x-1, stuff that connects left => - 7 J
-                    if (x+1<board[y].length && "-7J".includes(board[y][x+1])) { right = 1; }
-                    // up => y-1,x, stuff that connects down => | F 7
-                    if (y-1>=0 && "|F7".includes(board[y-1][x])) { up = 1; }
-                    // down => y+1,x, stuff that connects up => | L J
-                    if (y+1<board.length && "|LJ".includes(board[y+1][x])) { down = 1; }
-                    let deduced = deduce_trace(left, right, up, down);
-                    if (deduced != '.') {
-                        trace_repaired = true;
-                        board[y][x] = deduced;
-                        console.log(`Repaired trace [${y},${x}]: ${board[y][x]}`);
-                        continue;
-                    }
-
-                    // get Can connect
-                    // same as above but include .
-                    if (x-1>=0 && ".-FL".includes(board[y][x-1])) { left = 1; }
-                    if (x+1<board[y].length && ".-7J".includes(board[y][x+1])) { right = 1; }
-                    if (y-1>=0 && ".|F7".includes(board[y-1][x])) { up = 1; }
-                    if (y+1<board.length && ".|LJ".includes(board[y+1][x])) { down = 1; }
-
-                    deduced = deduce_trace(left, right, up, down);
-                    if (deduced != '.') {
-                        trace_repaired = true;
-                        board[y][x] = deduced;
-                        console.log(`Repaired trace [${y},${x}]: ${board[y][x]}`);
-                        continue;
-                    }
-
-                    remaining_damaged_traces.push([y,x]);
-                }
-
-                damaged_traces = remaining_damaged_traces;
-            }
-
-            let pretty_print_board = [];
-            for (const row of board) {
-                pretty_print_board.push(row.join(''));
-            }
-            pretty_print_board = pretty_print_board.join('\n');
-            console.log(pretty_print_board);
-            let count = get_print_time(board);
-            show_output(true, count);
+            simple_repair_board(board);
+            show_output(true, get_print_time(board));
         }
 
         function part_2() {
