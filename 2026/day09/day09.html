@@ -121,20 +121,151 @@
             show_output(true, get_print_time(board));
         }
 
+        function advanced_repair_board(board) {
+            let disjoint_set = [];
+            function dj_flatten(y,x) {
+                return x + board[0].length * y;
+            }
+            function flat_find(flattened) {
+                let found = disjoint_set[flattened];
+                if (found != flattened) {
+                    found = flat_find(found);
+                    disjoint_set[flattened] = found;
+                }
+                return found;
+            }
+            function find(y,x) {
+                return flat_find(dj_flatten(y,x));
+            }
+            function flat_union(a,b) {
+                a = flat_find(a);
+                b = flat_find(b);
+                disjoint_set[a] = b;
+                return disjoint_set[a];
+            }
+            function union(ay,ax, by,bx) {
+                return flat_union(dj_flatten(ay,ax), dj_flatten(by,bx));
+            }
+
+            let damaged_traces = [];
+            for (const [row, row_values] of board.entries()) {
+                for (const [col, value] of row_values.entries()) {
+                    disjoint_set.push(dj_flatten(row, col)); // fill DJ with values
+                    if (value == '.') {
+                        damaged_traces.push([row,col]);
+                    }
+                }
+            }
+
+            // union all known sets
+            for (const [row, row_values] of board.entries()) {
+                for (const [col, value] of row_values.entries()) {
+                    if ("-7J".includes(value)) { union(row,col, row,col-1) } // left
+                    if ("-FL".includes(value)) { union(row,col, row,col+1) } // right
+                    if ("|LJ".includes(value)) { union(row,col, row-1,col) } // up
+                    if ("|F7".includes(value)) { union(row,col, row+1,col) } // down
+                }
+            }
+
+
+
+            let trace_repaired = true;
+            while (trace_repaired) {
+                trace_repaired = false;
+                let remaining_damaged_traces = [];
+                for (const [y,x] of damaged_traces) { // can assume this y,x is a '.'
+                    let [left, right, up, down] = [0,0,0,0];
+
+                    // get Must connect
+                    // left => y,x-1, stuff that connects right => - F L
+                    if (x-1>=0 && "-FL".includes(board[y][x-1])) { left = 1; }
+                    // right => y,x-1, stuff that connects left => - 7 J
+                    if (x+1<board[y].length && "-7J".includes(board[y][x+1])) { right = 1; }
+                    // up => y-1,x, stuff that connects down => | F 7
+                    if (y-1>=0 && "|F7".includes(board[y-1][x])) { up = 1; }
+                    // down => y+1,x, stuff that connects up => | L J
+                    if (y+1<board.length && "|LJ".includes(board[y+1][x])) { down = 1; }
+                    let deduced = simple_deduce_trace(left, right, up, down);
+                    if (deduced != '.') {
+                        trace_repaired = true;
+                        board[y][x] = deduced;
+                        continue;
+                    }
+
+                    // get Can connect
+                    // same as above but include .
+                    // and a check as to whether the items are the same set
+                    if (x-1>=0 && ".-FL".includes(board[y][x-1]) && (find(y,x) != find(y,x-1))) { left = 1; }
+                    if (x+1<board[y].length && ".-7J".includes(board[y][x+1]) && (find(y,x) != find(y,x+1))) { right = 1; }
+                    if (y-1>=0 && ".|F7".includes(board[y-1][x]) && (find(y,x) != find(y-1,x))) { up = 1; }
+                    if (y+1<board.length && ".|LJ".includes(board[y+1][x]) && (find(y,x) != find(y+1,x))) { down = 1; }
+
+                    deduced = simple_deduce_trace(left, right, up, down);
+                    if (deduced != '.') {
+                        trace_repaired = true;
+                        board[y][x] = deduced;
+                        if ("-7J".includes(deduced)) { union(y,x, y,x-1) } // left
+                        if ("-FL".includes(deduced)) { union(y,x, y,x+1) } // right
+                        if ("|LJ".includes(deduced)) { union(y,x, y-1,x) } // up
+                        if ("|F7".includes(deduced)) { union(y,x, y+1,x) } // down
+                        continue;
+                    }
+
+                    // another can connect: but without the same-set check
+                    if (x-1>=0 && ".-FL".includes(board[y][x-1])) { left = 1; }
+                    if (x+1<board[y].length && ".-7J".includes(board[y][x+1])) { right = 1; }
+                    if (y-1>=0 && ".|F7".includes(board[y-1][x])) { up = 1; }
+                    if (y+1<board.length && ".|LJ".includes(board[y+1][x])) { down = 1; }
+
+                    // if it can only connect to 2, and those 2 are in same set, then must connect
+                    if (left + right + up + down == 2) {
+                        // can use previous results as shorthand for the position checks passing
+                        let finds = [];
+                        if (left) {finds.push(find(y,x-1))}
+                        if (right) {finds.push(find(y,x+1))}
+                        if (up) {finds.push(find(y-1,x))}
+                        if (down) {finds.push(find(y+1,x))}
+
+                        deduced = simple_deduce_trace(left, right, up, down);
+                        if (finds[0] == finds[1]) {
+                            trace_repaired = true;
+                            board[y][x] = deduced;
+                            if ("-7J".includes(deduced)) { union(y,x, y,x-1) } // left
+                            if ("-FL".includes(deduced)) { union(y,x, y,x+1) } // right
+                            if ("|LJ".includes(deduced)) { union(y,x, y-1,x) } // up
+                            if ("|F7".includes(deduced)) { union(y,x, y+1,x) } // down
+                            continue;
+                        }
+                    }
+
+                    remaining_damaged_traces.push([y,x]);
+                }
+
+                damaged_traces = remaining_damaged_traces;
+            }
+
+            console.log(damaged_traces);
+
+            return board;
+        }
+
         function part_2() {
             let board = [];
-            let damaged_traces = [];
             for (const line of grab_input().split(/\r?\n/g)) {
                 if (line == "") { continue; }
-                let row_count = board.length;
-                let row_vals = line.split('');
-                for (const [i, char] of row_vals.entries()) {
-                    if (char == '.') { damaged_traces.push([row_count, i]); }
-                }
-                board.push(row_vals);
+                board.push(line.split(''));
             }
-            let count = get_print_time(board);
-            show_output(false, count);
+
+            advanced_repair_board(board);
+
+            let pretty_print_board = [];
+            for (const line of board) {
+                pretty_print_board.push(line.join(''));
+            }
+            pretty_print_board = pretty_print_board.join('\n');
+            console.log(pretty_print_board);
+
+            show_output(false, get_print_time(board));
         }
     </script>
 
