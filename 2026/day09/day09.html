@@ -237,15 +237,11 @@
                             continue;
                         }
                     }
-
+                    
                     remaining_damaged_traces.push([y,x]);
                 }
-
                 damaged_traces = remaining_damaged_traces;
             }
-
-            console.log(damaged_traces);
-
             return board;
         }
 
@@ -257,14 +253,6 @@
             }
 
             advanced_repair_board(board);
-
-            let pretty_print_board = [];
-            for (const line of board) {
-                pretty_print_board.push(line.join(''));
-            }
-            pretty_print_board = pretty_print_board.join('\n');
-            console.log(pretty_print_board);
-
             show_output(false, get_print_time(board));
         }
     </script>
