@@ -13,58 +13,217 @@
             outputbox.innerHTML = value;
         }
 
-        function greedy_solve_one(maze, y,x) {
+        function fill_min_dist_from(maze, y,x) {
             let search_space = [[y,x,0]];
-            let searched = new Set();
             for (let i = 0; i < search_space.length; i++) {
                 let [y,x,dist] = search_space[i];
-                if (maze[y][x] == '#' || searched.has(`${y},${x}`)) {continue;} // wall or place we've already searched
-                searched.add(`${y},${x}`);
+                if (!".@S".includes(maze[y][x])) {continue;} // wall or place we've already searched
+                maze[y][x] = dist;
 
-                if (maze[y][x] == 'S') {return dist;}
                 search_space.push([y,x-1,dist+1]);
                 search_space.push([y,x+1,dist+1]);
                 search_space.push([y-1,x,dist+1]);
                 search_space.push([y+1,x,dist+1]);
             }
-            return -1;
         }
 
         function greedy_separate_solve(maze) {
-            let times = [];
+            let starts = [];
+            let ends = [];
             for (const [row, row_values] of maze.entries()) {
                 for (const [col, value] of row_values.entries()) {
                     if (value == '@') {
-                        times.push(greedy_solve_one(maze, row, col));
+                        starts.push([row,col]);
+                    } else if (value == 'S') {
+                        ends.push([row,col]);
                     }
                 }
             }
-            return times.reduce((a,b) => a+b);
+
+            for (const [y,x] of ends) {
+                fill_min_dist_from(maze, y,x);
+            }
+
+            let times = [];
+            for (const [y,x] of starts) {
+                times.push(maze[y][x]);
+            }
+            return times;
         }
 
-        function part_1() {
+        function get_mazes_parsed() {
             let input = grab_input();
             let mazes = [];
             for (const maze_str of input.split(/\r?\n\r?\n/g)) {
-                console.log(maze_str);
                 let maze = [];
                 for (const row of maze_str.split(/\s/g)) {
                     maze.push(row.split(''));
                 }
                 mazes.push(maze);
             }
+            return mazes;
+        }
+
+        function part_1() {
+            let mazes = get_mazes_parsed();
 
             let count = 1;
             for (const maze of mazes) {
-                count *= greedy_separate_solve(maze);
+                count *= greedy_separate_solve(maze).reduce((a,b) => a+b);
             }
             show_output(true, count);
         }
 
+        function one_hop_this_time(maze, robot_positions, y_off,x_off) {
+            let new_robot_positions = [];
+            for (const [y,x] of robot_positions) {
+                if (maze[y+y_off][x+x_off] == '#') {
+                    new_robot_positions.push([y,x]);
+                } else {
+                    new_robot_positions.push([y+y_off,x+x_off]);
+                }
+            }
+            return new_robot_positions;
+        }
+
+        function group_greedy_solve(maze) {
+            let robot_positions = [];
+            for (const [row, row_values] of maze.entries()) {
+                for (const [col, value] of row_values.entries()) {
+                    if (value == '@') {
+                        robot_positions.push([row, col]);
+                    }
+                }
+            }
+            greedy_separate_solve(maze); // each position is now 'distance from goal'
+            
+            if (false) {
+                let pretty_print_maze = [];
+                for (const [row, row_values] of maze.entries()) {
+                    let pretty_print_row = [];
+                    for (const [col, value] of row_values.entries()) {
+                        if (value instanceof String) {
+                            pretty_print_row.push(value.padStart(3, " "));
+                        } else {
+                            pretty_print_row.push(value.toString().padStart(3, " "));
+                        }
+                    }
+                    pretty_print_maze.push(pretty_print_row);
+                }
+                for (const [y,x] of robot_positions) {
+                    let pre_val = pretty_print_maze[y][x];
+                    pretty_print_maze[y][x] = '@' + pre_val.substring(1);
+                }
+                for (let i = 0; i < pretty_print_maze.length; i++) {
+                    pretty_print_maze[i] = pretty_print_maze[i].join(" ");
+                }
+                pretty_print_maze = pretty_print_maze.join("\n");
+                console.log(pretty_print_maze);
+            }
+
+            const top = 0;
+            const parent = i => ((i + 1) >>> 1) - 1;
+            const left = i => (i << 1) + 1;
+            const right = i => (i + 1) << 1;
+
+            class PriorityQueue {
+                constructor(comparator = (a, b) => a < b) {
+                    this._heap = [];
+                    this._comparator = comparator;
+                }
+                size() {
+                    return this._heap.length;
+                }
+                isEmpty() {
+                    return this.size() == 0;
+                }
+                peek() {
+                    return this._heap[top];
+                }
+                push(...values) {
+                    values.forEach(value => {
+                        this._heap.push(value);
+                        this._siftUp();
+                    });
+                    return this.size();
+                }
+                pop() {
+                    const poppedValue = this.peek();
+                    const bottom = this.size() - 1;
+                    if (bottom > top) {
+                        this._swap(top, bottom);
+                    }
+                    this._heap.pop();
+                    this._siftDown();
+                    return poppedValue;
+                }
+                replace(value) {
+                    const replacedValue = this.peek();
+                    this._heap[top] = value;
+                    this._siftDown();
+                    return replacedValue;
+                }
+                _greater(i, j) {
+                    return this._comparator(this._heap[i], this._heap[j]);
+                }
+                _swap(i, j) {
+                    [this._heap[i], this._heap[j]] = [this._heap[j], this._heap[i]];
+                }
+                _siftUp() {
+                    let node = this.size() - 1;
+                    while (node > top && this._greater(node, parent(node))) {
+                        this._swap(node, parent(node));
+                        node = parent(node);
+                    }
+                }
+                _siftDown() {
+                    let node = top;
+                    while (
+                        (left(node) < this.size() && this._greater(left(node), node)) ||
+                        (right(node) < this.size() && this._greater(right(node), node))
+                    ) {
+                        let maxChild = (right(node) < this.size() && this._greater(right(node), left(node))) ? right(node) : left(node);
+                        this._swap(node, maxChild);
+                        node = maxChild;
+                    }
+                }
+            }
+
+            function score(robot_positions) { // score=0 => solved
+                let score = 0;
+                for (const [y,x] of robot_positions) {
+                    score = Math.max(score, maze[y][x]);
+                }
+                return score;
+            }
+
+            let search_queue = new PriorityQueue((a,b) => Math.pow(score(a[0]),1)+Math.pow(a[1],1) < Math.pow(score(b[0]),1)+Math.pow(b[1],1));
+            search_queue.push([robot_positions,0]);
+            let searched = new Set();
+            while (search_queue.size() > 0) {
+                let [robot_positions,dist] = search_queue.pop();
+                if (searched.has(`${robot_positions}`)) {continue;}
+                searched.add(`${robot_positions}`);
+
+                if (score(robot_positions) == 0) {return dist;}
+                search_queue.push([one_hop_this_time(maze, robot_positions, 0,-1), dist+1]);
+                search_queue.push([one_hop_this_time(maze, robot_positions, 0, 1), dist+1]);
+                search_queue.push([one_hop_this_time(maze, robot_positions,-1, 0), dist+1]);
+                search_queue.push([one_hop_this_time(maze, robot_positions, 1, 0), dist+1]);
+            }
+            return -1;
+        }
+
         function part_2() {
-            let input = grab_input();
-            let count = "count";
-            show_output(false, count);
+            let mazes = get_mazes_parsed();
+
+            let times = [];
+            for (const maze of mazes) {
+                times.push(group_greedy_solve(maze));
+                console.log(`Maze ${times.length} completed with time ${times[times.length - 1]}`);
+            }
+            console.log(times);
+            show_output(false, times.reduce((a,b) => a*b));
         }
     </script>
 
@@ -73,6 +232,6 @@
     <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
     <div class="container"><p id="p1out"></p></div>
     <br>
-    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <button type="button" name="p2" onclick="part_2()">Part 2</button>
     <div><p id="p2out"></p></div>
 </body>
