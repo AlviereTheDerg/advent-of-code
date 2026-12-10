@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<head>
+    <link rel="stylesheet" href="../style.css"></style>
+</head>
+<body>
+    <script>
+        function grab_input() {
+            return document.getElementById("input").value;
+        }
+
+        function show_output(part1, value) {
+            let outputbox = document.getElementById(part1 ? "p1out" : "p2out");
+            outputbox.innerHTML = value;
+        }
+
+        function greedy_solve_one(maze, y,x) {
+            let search_space = [[y,x,0]];
+            let searched = new Set();
+            for (let i = 0; i < search_space.length; i++) {
+                let [y,x,dist] = search_space[i];
+                if (maze[y][x] == '#' || searched.has(`${y},${x}`)) {continue;} // wall or place we've already searched
+                searched.add(`${y},${x}`);
+
+                if (maze[y][x] == 'S') {return dist;}
+                search_space.push([y,x-1,dist+1]);
+                search_space.push([y,x+1,dist+1]);
+                search_space.push([y-1,x,dist+1]);
+                search_space.push([y+1,x,dist+1]);
+            }
+            return -1;
+        }
+
+        function greedy_separate_solve(maze) {
+            let times = [];
+            for (const [row, row_values] of maze.entries()) {
+                for (const [col, value] of row_values.entries()) {
+                    if (value == '@') {
+                        times.push(greedy_solve_one(maze, row, col));
+                    }
+                }
+            }
+            return times.reduce((a,b) => a+b);
+        }
+
+        function part_1() {
+            let input = grab_input();
+            let mazes = [];
+            for (const maze_str of input.split(/\r?\n\r?\n/g)) {
+                console.log(maze_str);
+                let maze = [];
+                for (const row of maze_str.split(/\s/g)) {
+                    maze.push(row.split(''));
+                }
+                mazes.push(maze);
+            }
+
+            let count = 1;
+            for (const maze of mazes) {
+                count *= greedy_separate_solve(maze);
+            }
+            show_output(true, count);
+        }
+
+        function part_2() {
+            let input = grab_input();
+            let count = "count";
+            show_output(false, count);
+        }
+    </script>
+
+    <textarea name="input" id="input" autofocus cols="60" rows="10"></textarea>
+    <br><br>
+    <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
+    <div class="container"><p id="p1out"></p></div>
+    <br>
+    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <div><p id="p2out"></p></div>
+</body>
