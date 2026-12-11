@@ -13,46 +13,92 @@
             outputbox.innerHTML = value;
         }
 
+        const full_grabber = /^acc = ([acc0-9+-]+) ([+-]) ([acc0-9+-]+)(?: if acc ([<>]) ([acc0-9+-]+))?/;
+
         function part_1() {
             let input = grab_input();
             let acc = 2026;
             for (const line of input.split(/\r?\n/g)) {
                 if (line == "") {continue;}
-
-                let conditional_grabber = /if acc ([<>]) ([+-]?\d+)$/[Symbol.match](line);
-                if (conditional_grabber) {
-                    let [_, cond, number] = conditional_grabber;
-                    number = parseInt(number, 10);
-                    if (cond == "<" && !(acc < number)) {
-                        continue;
-                    }
-                    if (cond == ">" && !(acc > number)) {
-                        continue;
-                    }
-                };
-
-                let add_grabber = /^acc = acc \+ ([+-]?\d+)/[Symbol.match](line);
-                if (add_grabber) {
-                    let [_, number] = add_grabber;
-                    acc += parseInt(number, 10);
+                let [_, a,op,b, cond,c] = full_grabber[Symbol.match](line);
+                a = (a == "acc" ? acc : parseInt(a, 10));
+                b = (b == "acc" ? acc : parseInt(b, 10));
+                
+                c = parseInt(c, 10);
+                if (cond == "<" && !(acc < c)) {
+                    continue;
+                }
+                if (cond == ">" && !(acc > c)) {
                     continue;
                 }
 
-                let sub_grabber = /^acc = ([+-]?\d+) - acc/[Symbol.match](line);
-                if (sub_grabber) {
-                    let [_, number] = sub_grabber;
-                    acc = parseInt(number, 10) - acc;
-                    continue;
-                }
-                console.log(`Uh oh: ${line}`);
+                acc = (op == "+") ? a+b : a-b;
             }
             show_output(true, acc);
         }
 
         function part_2() {
             let input = grab_input();
-            let count = "count";
-            show_output(false, count);
+            let intervals = new Map(); // string of start,end => [start,end,count]
+            let foomin = Math.floor(Number.MIN_SAFE_INTEGER / 10);
+            let foomax = Math.floor(Number.MAX_SAFE_INTEGER / 10);
+            intervals.set(`${foomin},${foomax}`, [foomin, foomax, 1]);
+            for (const line of input.split(/\r?\n/g)) {
+                if (line == "") {continue;}
+                let next_intervals = new Map();
+                let [_, a,op,b, cond,c] = full_grabber[Symbol.match](line);
+                // a or b is acc but not both and not neither
+                a = (a != "acc" ? parseInt(a, 10) : parseInt(b, 10));
+                c = parseInt(c, 10);
+                
+                console.log(intervals);
+                for (const [low,high,count] of intervals.values()) {
+                    console.log(`${low},${high}:${count}`);
+                    if (cond == ">") {
+                        let [hit,miss] = [[low,high],[low,high]]; // 2 intervals
+                        hit[0] = Math.max(hit[0], c+1); // low end of hit interval bumped to catch just >c
+                        miss[1] = Math.min(miss[1], c); // high end of miss interval bumped to catch just <=c
+
+                        // if the interval still exists (low <= high), add its counts
+                        if (miss[0] <= miss[1]) {
+                            console.log(`Miss ${cond}: ${miss}`);
+                            next_intervals.getOrInsert(`${miss[0]},${miss[1]}`, [miss[0],miss[1],0])[2] += count;
+                        }
+                        if (hit[0] <= hit[1]) { // affected by transform
+                            hit = (op == "+") ? [hit[0]+a, hit[1]+a] : [a-hit[1], a-hit[0]]; // very important to swap on sub
+                            console.log(`Hit ${cond}: ${hit}`);
+                            next_intervals.getOrInsert(`${hit[0]},${hit[1]}`, [hit[0],hit[1],0])[2] += count;
+                        }
+                    } else if (cond == "<") {
+                        let [hit,miss] = [[low,high],[low,high]]; // 2 intervals
+                        miss[0] = Math.max(miss[0], c); // low end of miss interval bumped to catch just >=c
+                        hit[1] = Math.min(hit[1], c-1); // high end of hit interval bumped to catch just <c
+
+                        // if the interval still exists (low <= high), add its counts
+                        if (miss[0] <= miss[1]) {
+                            console.log(`Miss ${cond}: ${miss}`);
+                            next_intervals.getOrInsert(`${miss[0]},${miss[1]}`, [miss[0],miss[1],0])[2] += count;
+                        }
+                        if (hit[0] <= hit[1]) { // affected by transform
+                            hit = (op == "+") ? [hit[0]+a, hit[1]+a] : [a-hit[1], a-hit[0]]; // very important to swap on sub
+                            console.log(`Hit ${cond}: ${hit}`);
+                            next_intervals.getOrInsert(`${hit[0]},${hit[1]}`, [hit[0],hit[1],0])[2] += count;
+                        }
+                    } else { // no conditional
+                        let hit = [low,high];
+                        hit = (op == "+") ? [hit[0]+a, hit[1]+a] : [a-hit[1], a-hit[0]]; // very important to swap on sub
+                        console.log(`Hit condless: ${hit}`);
+                        next_intervals.getOrInsert(`${hit[0]},${hit[1]}`, [hit[0],hit[1],0])[2] += count;
+                    }
+                }
+                intervals = next_intervals;
+            }
+            // get count of all intervals that overlap goal
+            let score = 0;
+            for (const [low,high,count] of intervals.values()) {
+                if (low <= 2026 && 2026 <= high) { score += count; }
+            }
+            show_output(false, score);
         }
     </script>
 
@@ -61,6 +107,6 @@
     <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
     <div class="container"><p id="p1out"></p></div>
     <br>
-    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <button type="button" name="p2" onclick="part_2()">Part 2</button>
     <div><p id="p2out"></p></div>
 </body>
