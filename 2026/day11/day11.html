@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<head>
+    <link rel="stylesheet" href="../style.css"></style>
+</head>
+<body>
+    <script>
+        function grab_input() {
+            return document.getElementById("input").value;
+        }
+
+        function show_output(part1, value) {
+            let outputbox = document.getElementById(part1 ? "p1out" : "p2out");
+            outputbox.innerHTML = value;
+        }
+
+        function part_1() {
+            let input = grab_input();
+            let acc = 2026;
+            for (const line of input.split(/\r?\n/g)) {
+                if (line == "") {continue;}
+
+                let conditional_grabber = /if acc ([<>]) ([+-]?\d+)$/[Symbol.match](line);
+                if (conditional_grabber) {
+                    let [_, cond, number] = conditional_grabber;
+                    number = parseInt(number, 10);
+                    if (cond == "<" && !(acc < number)) {
+                        continue;
+                    }
+                    if (cond == ">" && !(acc > number)) {
+                        continue;
+                    }
+                };
+
+                let add_grabber = /^acc = acc \+ ([+-]?\d+)/[Symbol.match](line);
+                if (add_grabber) {
+                    let [_, number] = add_grabber;
+                    acc += parseInt(number, 10);
+                    continue;
+                }
+
+                let sub_grabber = /^acc = ([+-]?\d+) - acc/[Symbol.match](line);
+                if (sub_grabber) {
+                    let [_, number] = sub_grabber;
+                    acc = parseInt(number, 10) - acc;
+                    continue;
+                }
+                console.log(`Uh oh: ${line}`);
+            }
+            show_output(true, acc);
+        }
+
+        function part_2() {
+            let input = grab_input();
+            let count = "count";
+            show_output(false, count);
+        }
+    </script>
+
+    <textarea name="input" id="input" autofocus cols="60" rows="10"></textarea>
+    <br><br>
+    <button type="button" name="p1" onclick="part_1()">Part 1</button><br>
+    <div class="container"><p id="p1out"></p></div>
+    <br>
+    <button type="button" name="p2" onclick="part_2()" disabled>Part 2</button>
+    <div><p id="p2out"></p></div>
+</body>
